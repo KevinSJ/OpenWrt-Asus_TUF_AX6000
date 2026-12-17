@@ -1,5 +1,6 @@
 #!/bin/bash
 #
+set -e
 
 PROFILE="asus_tuf-ax6000"
 BASE_PACKAGES="-dnsmasq -odhcpd-ipv6only base-files bash block-mount busybox ca-bundle coremark curl \
@@ -23,6 +24,22 @@ kmod-ppp kmod-pppoe kmod-tun kmod-usb3 kmod-mt7915e kmod-mt7986-firmware mt7986-
 
 # Add KMOD packages if KMOD_INCLUDED flag is set
 TO_INSTALL="$BASE_PACKAGES $KMOD_PACKAGES"
+
+# Work around OpenWrt 25.12.0-25.12.6 ImageBuilder Makefile bug where
+# GetABISuffix leaks extra apk tags (e.g. openwrt:section) into package names
+# (fixed upstream in openwrt/openwrt commit 2781973f34246c3ec4a06977e5f974c200c397b4).
+if [ -f Makefile ] && grep -Fq "grep openwrt:abiversion | awk -F= '{print \$\$2; exit}'" Makefile; then
+  python3 - <<'EOF'
+from pathlib import Path
+
+makefile = Path("Makefile")
+old = "$(shell $(APK) query --fields tags --match provides $(1) | grep openwrt:abiversion | awk -F= '{print $$2; exit}')"
+new = "$(shell $(APK) query --fields tags --match provides $(1) | tr ' ' '\\n' | grep '^openwrt:abiversion=' | head -n1 | cut -d= -f2)"
+content = makefile.read_text()
+assert old in content, "Expected GetABISuffix line not found in Makefile"
+makefile.write_text(content.replace(old, new, 1))
+EOF
+fi
 
 make -j$(nproc) manifest PACKAGES="$TO_INSTALL" PROFILE=$PROFILE
 make -j$(nproc) image PACKAGES="$TO_INSTALL" PROFILE=$PROFILE

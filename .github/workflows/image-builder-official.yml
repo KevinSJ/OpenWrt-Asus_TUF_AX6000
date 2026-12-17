@@ -31,7 +31,8 @@ jobs:
         DEBIAN_FRONTEND: noninteractive
       run: |
         set +e
-        sudo rm -rf /etc/apt/sources.list.d/* /usr/share/dotnet /usr/local/lib/android /opt/ghc
+        sudo find /etc/apt/sources.list.d -mindepth 1 ! -name 'ubuntu.sources' -delete
+        sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc
         docker rmi `docker images -q`
         echo "Deleting files, please wait ..."
         sudo -E apt-get -y purge \
@@ -47,16 +48,14 @@ jobs:
           openjdk* \
           mysql* \
           php*
-        sudo -E apt-get update
-        sudo -E apt-get -y install build-essential asciidoc binutils bzip2 gawk gettext git libncurses5-dev \
-              patch unzip zlib1g-dev libc6-dev-i386 subversion flex node-uglify git \
-              p7zip p7zip-full msmtp libssl-dev texinfo libglib2.0-dev xmlto qemu-utils \
-              upx-ucl libelf-dev autoconf automake libtool autopoint device-tree-compiler \
-              gcc-multilib antlr3 gperf wget curl swig rsync coreutils clang-12 g++ libreadline-dev \
-              ccache curl wget vim nano python3 python3-distutils python-pip python3-pip python-ply python3-ply \
-              haveged lrzsz scons ecj fastjar re2c xz-utils tar libbpf-dev llvm-12 zstd
-        sudo -E apt-get -y autoremove --purge
-        sudo -E apt-get clean
+        set -e
+        sudo DEBIAN_FRONTEND=noninteractive apt-get update
+        sudo DEBIAN_FRONTEND=noninteractive apt-get -y install \
+          build-essential bzip2 curl file gawk gettext git libncurses-dev \
+          libssl-dev patch python3 python3-setuptools rsync swig tar \
+          unzip wget xz-utils zlib1g-dev zstd
+        sudo DEBIAN_FRONTEND=noninteractive apt-get -y autoremove --purge
+        sudo DEBIAN_FRONTEND=noninteractive apt-get clean
         sudo timedatectl set-timezone "$TZ"
         sudo mkdir -p /workdir
         sudo chown $USER:$GROUPS /workdir
@@ -64,7 +63,7 @@ jobs:
     - name: Get latest official version
       working-directory: /workdir
       run: |
-        echo "LATEST=$(curl -s "https://downloads.openwrt.org/releases/" | grep href | grep -v '(root)' | grep -v 'lastupdate' | grep -v "Fastly CDN" | grep -v faillogs | grep -v 'packages-' | sed s/'<\/a>.*'/''/ | sed s/'<tr><td class="n">'/''/ | cut -d'>' -f2 | grep -v '\-rc' | sort | tail -n1)" >> $GITHUB_ENV
+        echo "LATEST=$(curl -s "https://downloads.openwrt.org/releases/" | grep href | grep -v '(root)' | grep -v 'lastupdate' | grep -v "Fastly CDN" | grep -v faillogs | grep -v 'packages-' | sed s/'<\/a>.*'/''/ | sed s/'<tr><td class="n">'/''/ | cut -d'>' -f2 | grep -v '\-rc' | sort -V | tail -n1)" >> $GITHUB_ENV
 
     - name: Download and extract image builder
       working-directory: /workdir
