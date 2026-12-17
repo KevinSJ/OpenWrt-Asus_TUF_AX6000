@@ -29,7 +29,10 @@ env:
   CONFIG_FILE: .config
   DIY_P1_SH: diy-part1.sh
   DIY_P2_SH: diy-part2.sh
-  PATCH_DIR: patches
+  # Do not name this PATCH_DIR: OpenWrt's include/kernel.mk and include/quilt.mk
+  # use `PATCH_DIR ?= ...`, so an exported PATCH_DIR=patches overrides target
+  # kernel patch directories (e.g. target/linux/mediatek/patches-6.12) and skips them.
+  CUSTOM_PATCH_DIR: patches
   UPLOAD_BIN_DIR: false
   UPLOAD_FIRMWARE: false
   UPLOAD_COWTRANSFER: false

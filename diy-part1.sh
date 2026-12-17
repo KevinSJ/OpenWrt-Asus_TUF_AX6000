@@ -35,14 +35,14 @@ wget -O - https://downloads.openwrt.org/releases/"$llvm_tag"/targets/mediatek/fi
 ln -sf "$(realpath llvm-bpf-21.1.6.Linux-x86_64)" llvm-bpf
 
 # Skip kernel 6.18 config hardening patch (causes syncconfig failures on OpenWrt 25.12 / Linux 6.12)
-rm -f $GITHUB_WORKSPACE/$PATCH_DIR/0002-*.patch
-rm -f $GITHUB_WORKSPACE/$PATCH_DIR/0006-*.patch
-rm -f $GITHUB_WORKSPACE/$PATCH_DIR/0008-*.patch
+rm -f "$GITHUB_WORKSPACE/${CUSTOM_PATCH_DIR:-patches}"/0002-*.patch
+rm -f "$GITHUB_WORKSPACE/${CUSTOM_PATCH_DIR:-patches}"/0006-*.patch
+rm -f "$GITHUB_WORKSPACE/${CUSTOM_PATCH_DIR:-patches}"/0008-*.patch
 
 # Apply patches
 
 #git am $GITHUB_WORKSPACE/$PATCH_DIR/*.patch --3way || (git checkout --theirs . && git add . && git am --continue)
 # skip patch if failed.
-git am $GITHUB_WORKSPACE/$PATCH_DIR/*.patch --3way || git am --skip
+git am "$GITHUB_WORKSPACE/${CUSTOM_PATCH_DIR:-patches}"/*.patch --3way || git am --skip
 
 
